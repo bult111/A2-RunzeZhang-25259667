@@ -1,0 +1,21 @@
+# Compiled output
+out/
+*.class
+
+# Files produced by the Part 7 demonstration
+park_backup.txt
+park_backup_damaged.txt
+park_backup_missing.txt
+
+# Console capture used during development
+run-output.txt
+
+# The unit's assessment brief, kept locally for reference only
+reference/
+
+# Editor and OS noise
+.idea/
+.vscode/
+*.iml
+Thumbs.db
+.DS_Store
