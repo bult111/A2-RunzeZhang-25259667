@@ -95,14 +95,16 @@ operators, then waiting lines, then histories; waiting and served lines keep the
 so queue order and repeat visits survive.
 
 Failure handling: a missing or unreadable file is reported and the program carries on. Each
-record type has an expected field count (STAFF 5, VISITOR 5, ATTR 8, WAITING/SERVED 3), and
-a record with the wrong count, a value that is not a number (`NumberFormatException`), an
-unknown record type, an unknown attraction, visitor or operator, an empty field or a
-duplicate ID is reported and skipped, so one bad line never costs the rest of the park's
-data. The operator field of an `ATTR` record must be `-` (nobody) or a staff ID: an empty
-value is treated as a corrupt record and skipped, not as "no operator". An attraction is
-only registered after every field has been converted and validated, so a bad record can
-never leave a half-built attraction in the park. Every reader and writer uses
+record type has an expected field count (STAFF 5, VISITOR 5, ATTR 8, WAITING/SERVED 3), and a
+record with the wrong count, a value that is not a number (`NumberFormatException`), an
+unknown record type, an empty field, a duplicate ID, or a `WAITING`/`SERVED` line that points
+at an unknown attraction or visitor is reported and skipped, so one bad line never costs the
+rest of the park's data. The operator field of an `ATTR` record must be `-` (nobody) or a
+staff ID: an empty value is treated as a corrupt record and skipped, not as "no operator".
+An `ATTR` record with an unknown operator ID is a softer case: the attraction is restored
+without an operator and a warning is displayed, because the attraction itself is still valid.
+An attraction is only registered after every field has been converted and validated, so a bad
+record can never leave a half-built attraction in the park. Every reader and writer uses
 try-with-resources, and each restore is verified field by field (`samePark` compares the
 attraction data, the subclass field, the operator and the full waiting-line and history
 lists in order).
