@@ -473,22 +473,41 @@ public class AssignmentTwo {
 
         ExecutorService pool = Executors.newFixedThreadPool(3);
         List<Future<?>> tasks = new ArrayList<>();
+        boolean interrupted = false;
+        int failedTasks = 0;
         try {
             for (Attraction attraction : running) {
                 tasks.add(pool.submit(new AttractionTask(attraction, 3, counter)));
             }
-            // get() blocks until that task has finished, so the total below is only read
-            // once every attraction has completed every cycle.
+            // Wait for every task before the totals are read. The exception handling sits
+            // inside the loop, so one failed or interrupted wait never lets the program
+            // report a total while another attraction is still running.
             for (Future<?> task : tasks) {
-                task.get();
+                boolean finished = false;
+                while (!finished) {
+                    try {
+                        task.get();
+                        finished = true;
+                    } catch (InterruptedException e) {
+                        interrupted = true;      // remember it and keep waiting for the rest
+                    } catch (ExecutionException e) {
+                        failedTasks++;
+                        System.out.println("[ERROR] An attraction task failed: " + e.getCause());
+                        finished = true;
+                    }
+                }
             }
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            System.out.println("[ERROR] The main thread was interrupted while waiting.");
-        } catch (ExecutionException e) {
-            System.out.println("[ERROR] An attraction task failed: " + e.getCause());
         } finally {
             pool.shutdown();
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();  // restore the flag once every task is done
+            System.out.println("[WARNING] The main thread was interrupted, but every task was "
+                    + "allowed to finish before the totals were read.");
+        }
+        if (failedTasks > 0) {
+            System.out.println("[WARNING] " + failedTasks + " task(s) failed; the totals below "
+                    + "cover the work that did complete.");
         }
 
         int inHistories = 0;
@@ -647,6 +666,7 @@ public class AssignmentTwo {
             "ATTR|RIDE|R003|Test Ride|3|10001|abc|90",        // cycle count is not a number
             "ATTR|RIDE|R004|Bad Capacity|three|10001|1|40",   // capacity is not a number
             "ATTR|RIDE|R001|Copy Coaster|3|10001|1|90",       // duplicate attraction ID
+            "ATTR|RIDE|R005|Empty Operator|2||1|30",          // empty operator field
             "ATTR|SHOW|S001|Magic Show|10|10009|1|25",        // unknown operator
             "ATTR|COASTER|R005|Mystery Ride|2|10001|1|30",    // unknown attraction type
             "WAITING|R001|20001",

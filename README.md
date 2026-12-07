@@ -99,21 +99,27 @@ record type has an expected field count (STAFF 5, VISITOR 5, ATTR 8, WAITING/SER
 a record with the wrong count, a value that is not a number (`NumberFormatException`), an
 unknown record type, an unknown attraction, visitor or operator, an empty field or a
 duplicate ID is reported and skipped, so one bad line never costs the rest of the park's
-data. An attraction is only registered after every field has been converted and validated,
-so a bad record can never leave a half-built attraction in the park. Every reader and writer
-uses try-with-resources, and each restore is verified field by field
-(`samePark` compares the attraction data, the subclass field, the operator and the full
-waiting-line and history lists in order).
+data. The operator field of an `ATTR` record must be `-` (nobody) or a staff ID: an empty
+value is treated as a corrupt record and skipped, not as "no operator". An attraction is
+only registered after every field has been converted and validated, so a bad record can
+never leave a half-built attraction in the park. Every reader and writer uses
+try-with-resources, and each restore is verified field by field (`samePark` compares the
+attraction data, the subclass field, the operator and the full waiting-line and history
+lists in order).
 
 ## Concurrency
 
 `Executors.newFixedThreadPool(3)` runs three attractions at once; each attraction's work is
 a `Runnable` (`AttractionTask`) that runs its cycles and adds what it served to the one
-shared `ParkCounter`. `Future.get()` on every submitted task blocks until that task has
-finished, and only then is the final total printed. `ParkCounter.addVisitorsServed` is
-`synchronized`, so two threads cannot read-add-write the same old value; an empty-house
-show adds 0, because it finished a cycle but served nobody. The demo prints one park-wide
-total and checks it against the sum of the attractions' own histories.
+shared `ParkCounter`. `Future.get()` is called on every submitted task and only then is the
+final total printed. A failing or interrupted wait does not end the waiting: the exception
+is handled inside the per-task loop, so every attraction is still allowed to finish before
+the totals are read, and an interrupt is restored on the main thread afterwards.
+`ParkCounter.addVisitorsServed` is `synchronized`, so two threads cannot read-add-write the
+same old value; an empty-house show adds 0, because it finished a cycle but served nobody.
+The demo prints one park-wide total and checks it against the sum of the attractions' own
+histories. The interleaving of the console lines varies between runs, because thread
+scheduling is not deterministic.
 
 ## What to say in the video
 

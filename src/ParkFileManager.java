@@ -197,6 +197,15 @@ public class ParkFileManager {
                             + " fields, skipped: " + line);
                     continue;
                 }
+                // The operator field must be "-" or a staff ID, so an empty one is corruption.
+                // This is checked before anything is created or registered.
+                String operatorId = fields[5];
+                if (operatorId.isEmpty()) {
+                    skipped++;
+                    System.out.println("[WARNING] An ATTR record has an empty operator field "
+                            + "(use '-' for no operator), skipped: " + line);
+                    continue;
+                }
                 // Everything is converted and checked before the park is touched.
                 int maxPerCycle;
                 int cycleCount;
@@ -233,8 +242,7 @@ public class ParkFileManager {
                     skipped++;
                     continue;
                 }
-                String operatorId = fields[5];
-                if (!operatorId.equals("-") && !operatorId.isEmpty()) {
+                if (!operatorId.equals("-")) {
                     Staff operator = staff.get(operatorId);
                     if (operator == null) {
                         System.out.println("[WARNING] Attraction " + fields[2]
